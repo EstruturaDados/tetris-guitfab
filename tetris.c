@@ -55,9 +55,8 @@
 //}
 
 //-------------------------------------------------------------------------------------------------
-
 // ============================================================================
-// PROJETO: CÓDIGO DA ILHA - EDIÇÃO TETRIS-STACK NOVATO
+// PROJETO: CÓDIGO DA ILHA - EDIÇÃO TETRIS-STACK aventureiro
 // Autor: Fabrício Vieira de Souza
 // Data: 24/11/2025
 // Objetivo: criar um programa em C que simula uma fila de peças do Tetris Stack.
@@ -67,146 +66,196 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-#define MAX 5
+#define MAX_FILA 5       // Tamanho fixo da fila
+#define MAX_PILHA 3      // Capacidade máxima da pilha de reserva
 
 // Struct que representa a peça do Tetris
-typedef struct
-{
-    char nome; // tipo da peça: 'I', 'O', 'T', 'L'
-    int id;    // identificador único
+typedef struct {
+    char nome;   // Tipo da peça: 'I', 'O', 'T', 'L'
+    int id;      // Identificador único
 } Peca;
 
-// Struct da fila circular
-typedef struct
-{
-    Peca itens[MAX];
+// --- Fila Circular ---
+typedef struct {
+    Peca itens[MAX_FILA];
     int inicio;
     int fim;
     int total;
 } Fila;
 
-// Inicializa a fila deixando todos os controles no estado padrão
-void inicializarFila(Fila *f)
-{
+// Inicializa a fila
+void inicializarFila(Fila *f) {
     f->inicio = 0;
     f->fim = 0;
     f->total = 0;
 }
 
 // Verifica se a fila está cheia
-int filaCheia(Fila *f)
-{
-    return f->total == MAX;
+int filaCheia(Fila *f) {
+    return f->total == MAX_FILA;
 }
 
 // Verifica se a fila está vazia
-int filaVazia(Fila *f)
-{
+int filaVazia(Fila *f) {
     return f->total == 0;
 }
 
-// Insere peça no final da fila
-void inserir(Fila *f, Peca p)
-{
-    if (filaCheia(f))
-    {
+// Insere peça no final da fila (enqueue)
+void inserirFila(Fila *f, Peca p) {
+    if (filaCheia(f)) {
         printf("FILA CHEIA. NAO E POSSIVEL INSERIR.\n");
         return;
     }
-
     f->itens[f->fim] = p;
-    f->fim = (f->fim + 1) % MAX;
+    f->fim = (f->fim + 1) % MAX_FILA;
     f->total++;
 }
 
-// Remove a peça da frente da fila
-void remover(Fila *f, Peca *p)
-{
-    if (filaVazia(f))
-    {
+// Remove peça da frente da fila (dequeue)
+void removerFila(Fila *f, Peca *p) {
+    if (filaVazia(f)) {
         printf("FILA VAZIA. NAO E POSSIVEL REMOVER.\n");
         return;
     }
-
     *p = f->itens[f->inicio];
-    f->inicio = (f->inicio + 1) % MAX;
+    f->inicio = (f->inicio + 1) % MAX_FILA;
     f->total--;
 }
 
-// Exibe toda a fila com nome e id das peças
-void mostrarFila(Fila *f)
-{
-    printf("FILA DE PECAS: ");
-
+// Exibe a fila
+void mostrarFila(Fila *f) {
+    printf("FILA: ");
     int idx = f->inicio;
-    for (int i = 0; i < f->total; i++)
-    {
+    for (int i = 0; i < f->total; i++) {
         printf("[%c %d] ", f->itens[idx].nome, f->itens[idx].id);
-        idx = (idx + 1) % MAX;
+        idx = (idx + 1) % MAX_FILA;
     }
-
     printf("\n");
 }
 
-// Gera automaticamente uma peca nova com tipo e id
-Peca gerarPeca(int idAtual)
-{
+// --- Pilha de Reserva ---
+typedef struct {
+    Peca itens[MAX_PILHA];
+    int topo;
+} Pilha;
+
+// Inicializa a pilha
+void inicializarPilha(Pilha *p) {
+    p->topo = -1;
+}
+
+// Verifica se pilha está cheia
+int pilhaCheia(Pilha *p) {
+    return p->topo == MAX_PILHA - 1;
+}
+
+// Verifica se pilha está vazia
+int pilhaVazia(Pilha *p) {
+    return p->topo == -1;
+}
+
+// Adiciona peça na pilha (push)
+void push(Pilha *p, Peca nova) {
+    if (pilhaCheia(p)) {
+        printf("PILHA CHEIA. NAO E POSSIVEL ADICIONAR.\n");
+        return;
+    }
+    p->topo++;
+    p->itens[p->topo] = nova;
+}
+
+// Remove peça do topo da pilha (pop)
+void pop(Pilha *p, Peca *removida) {
+    if (pilhaVazia(p)) {
+        printf("PILHA VAZIA. NAO E POSSIVEL REMOVER.\n");
+        return;
+    }
+    *removida = p->itens[p->topo];
+    p->topo--;
+}
+
+// Exibe pilha de reserva
+void mostrarPilha(Pilha *p) {
+    printf("PILHA (Topo->Base): ");
+    for (int i = p->topo; i >= 0; i--) {
+        printf("[%c %d] ", p->itens[i].nome, p->itens[i].id);
+    }
+    printf("\n");
+}
+
+// Gera peça automaticamente
+Peca gerarPeca(int idAtual) {
     Peca nova;
-
-    // Tipos possíveis das peças
     char tipos[4] = {'I', 'O', 'T', 'L'};
-
-    // Seleciona tipo baseado no id, apenas para variar
-    nova.nome = tipos[idAtual % 4];
+    nova.nome = tipos[idAtual % 4];  // Escolha do tipo baseada no ID
     nova.id = idAtual;
-
     return nova;
 }
 
-// Programa principal com menu
-int main()
-{
-    Fila f;
-    inicializarFila(&f);
+// Exibe estado atual do sistema
+void mostrarSistema(Fila *f, Pilha *p) {
+    mostrarFila(f);
+    mostrarPilha(p);
+}
 
+// --- Programa principal ---
+int main() {
+    Fila fila;
+    Pilha pilha;
+    int geradorID = 0;
     int opcao;
-    int geradorID = 0; // contador simples para gerar IDs únicos
 
-    // Pré-carrega 5 peças iniciais, conforme pedido do desafio
-    for (int i = 0; i < MAX; i++)
-    {
+    inicializarFila(&fila);
+    inicializarPilha(&pilha);
+
+    // Pré-carrega a fila com peças iniciais
+    for (int i = 0; i < MAX_FILA; i++) {
         Peca p = gerarPeca(geradorID++);
-        inserir(&f, p);
+        inserirFila(&fila, p);
     }
 
-    do
-    {
-        printf("\n--- MENU DE OPCOES ---\n");
-        printf("1 - Jogar peca (dequeue)\n");
-        printf("2 - Inserir nova peca (enqueue)\n");
+    do {
+        // Menu do jogador
+        printf("\n--- MENU ---\n");
+        printf("1 - Jogar peça\n");
+        printf("2 - Reservar peça\n");
+        printf("3 - Usar peça reservada\n");
+        printf("4 - Exibir estado\n");
         printf("0 - Sair\n");
         printf("Escolha: ");
         scanf("%d", &opcao);
 
-        if (opcao == 1)
-        {
-            Peca removida;
-            remover(&f, &removida);
-            printf("PECA JOGADA: [%c %d]\n", removida.nome, removida.id);
-            mostrarFila(&f);
+        if (opcao == 1) {
+            // Jogar peça: remove da fila e descarta
+            Peca jogada;
+            removerFila(&fila, &jogada);
+            printf("PECA JOGADA: [%c %d]\n", jogada.nome, jogada.id);
+
+            // Gera nova peça para manter a fila cheia
+            inserirFila(&fila, gerarPeca(geradorID++));
         }
-        else if (opcao == 2)
-        {
-            Peca nova = gerarPeca(geradorID++);
-            inserir(&f, nova);
-            mostrarFila(&f);
+        else if (opcao == 2) {
+            // Reservar peça: remove da fila e adiciona na pilha
+            Peca reserva;
+            removerFila(&fila, &reserva);
+            push(&pilha, reserva);
+
+            // Gera nova peça para manter a fila cheia
+            inserirFila(&fila, gerarPeca(geradorID++));
+        }
+        else if (opcao == 3) {
+            // Usar peça da pilha de reserva
+            Peca usada;
+            pop(&pilha, &usada);
+            printf("PECA USADA DA RESERVA: [%c %d]\n", usada.nome, usada.id);
+        }
+        else if (opcao == 4) {
+            // Exibir estado atual
+            mostrarSistema(&fila, &pilha);
         }
 
     } while (opcao != 0);
 
     return 0;
 }
-
-
-
 
